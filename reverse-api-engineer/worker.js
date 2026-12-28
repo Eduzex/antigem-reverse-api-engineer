@@ -200,12 +200,10 @@ async function handle(message) {
         hint: "Perform the goal in this tab, then call rae_stop and rae_export."};
     }
     let tabId = args.tab_id;
-    let opened = false;
     if (!tabId) {
       if (args.url) {
         const t = await chrome.tabs.create({url: args.url, active: true});
         tabId = t.id;
-        opened = true;
       } else {
         const q = await chrome.tabs.query({active: true});
         tabId = q[0] && q[0].id;
@@ -235,7 +233,7 @@ async function handle(message) {
       active = null;
       throw new Error("Debugger attach failed: " + err.message + ". Wait for the tab to finish opening, or retry on a normal http(s) page.");
     }
-    if (args.reload !== false && !opened) {
+    if (args.reload !== false) {
       try { await chrome.tabs.reload(tabId); } catch (_) {}
     }
     return {run_id: cap.id, tab_id: tabId, url: cap.url, status: "capturing",
