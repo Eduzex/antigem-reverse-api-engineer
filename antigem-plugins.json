@@ -5,7 +5,7 @@
       "path": "reverse-api-engineer",
       "id": "reverse-api-engineer",
       "name": "Reverse API Engineer",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "description": "Native CDP network capture, HAR export and guided workflow to turn any website into a typed API client.",
       "icon": "icon.svg"
     }
