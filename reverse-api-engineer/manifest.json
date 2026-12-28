@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "id": "reverse-api-engineer",
   "name": "Reverse API Engineer",
-  "version": "1.0.1",
+  "version": "1.0.0",
   "description": "Reverse engineer any website into a typed API client - native CDP network capture, HAR export and guided workflow inside AntiGem. No Python, uv or CLI install needed.",
   "icon": "icon.svg",
   "permissions": ["debugger", "scripting", "tabs", "storage", "antigemFiles"],
