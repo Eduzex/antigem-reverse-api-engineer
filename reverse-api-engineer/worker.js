@@ -78,7 +78,7 @@ function attachListeners() {
     } else if (method === "Network.loadingFinished") {
       const e = cap.byId.get(id);
       if (e && e.status) {
-        chrome.debugger.sendCommand({tabId: active.tabId}, "Network.getResponseBody", {requestId: id})
+        const job = chrome.debugger.sendCommand({tabId: active.tabId}, "Network.getResponseBody", {requestId: id})
           .then(r => {
             if (e.responseBody) return;
             const body = r && typeof r.body === "string" ? r.body : "";
@@ -86,6 +86,8 @@ function attachListeners() {
             e.bodyTruncated = !!(r && r.base64Encoded) || body.length > MAX_BODY_CHARS;
           })
           .catch(() => {});
+        if (!cap.jobs) cap.jobs = [];
+        cap.jobs.push(job);
       }
     } else if (method === "Network.loadingFailed") {
       const e = cap.byId.get(id);
@@ -134,6 +136,12 @@ async function getCapture(runId) {
   const ids = [...runs.keys()];
   if (ids.length) return runs.get(ids[ids.length - 1]);
   throw new Error("No capture found. Call rae_start first.");
+}
+async function flushBodies(cap) {
+  if (cap.jobs && cap.jobs.length) {
+    await Promise.race([Promise.allSettled(cap.jobs), sleep(1500)]);
+    cap.jobs = [];
+  }
 }
 function hdrArray(obj) {
   return Object.keys(obj || {}).map(k => ({name: k, value: String(obj[k])}));
@@ -256,6 +264,7 @@ async function handle(message) {
       const id = active.capture.id;
       const tabId = active.tabId;
       const count = active.capture.byId.size;
+      await flushBodies(active.capture);
       try { await chrome.debugger.detach({tabId}); } catch (_) {}
       finishCapture("stopped");
       return {run_id: id, status: "stopped", requests: count};
@@ -265,6 +274,7 @@ async function handle(message) {
   }
   if (tool === "rae_requests") {
     const cap = await getCapture(args.run_id);
+    if (active && active.capture.id === cap.id) await flushBodies(cap);
     const flt = (args.filter || "").toLowerCase();
     const method = (args.method || "").toUpperCase();
     const limit = Math.min(Math.max(Number(args.limit) || 60, 1), 300);
@@ -282,6 +292,7 @@ async function handle(message) {
   }
   if (tool === "rae_export") {
     const cap = await getCapture(args.run_id);
+    if (active && active.capture.id === cap.id) await flushBodies(cap);
     const har = toHAR(cap);
     const json = JSON.stringify(har, null, 2);
     let path;
