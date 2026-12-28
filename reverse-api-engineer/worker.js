@@ -8,6 +8,18 @@ const RUNS_KEY = "rae_runs_v1";
 let active = null;
 const runs = new Map();
 
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+async function waitForTarget(tabId, timeoutMs) {
+  const until = Date.now() + (timeoutMs || 10000);
+  while (Date.now() < until) {
+    try {
+      const targets = await chrome.debugger.getTargets();
+      if (targets.some(t => t.tabId === tabId)) return;
+    } catch (_) {}
+    await sleep(250);
+  }
+  throw new Error("WebView DevTools target not ready for tab " + tabId);
+}
 function shortId() {
   return "rae_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
 }
@@ -205,11 +217,23 @@ async function handle(message) {
       startedAt: Date.now(), stoppedAt: null, endReason: "", byId: new Map()};
     active = {tabId, capture: cap};
     try {
-      await chrome.debugger.attach({tabId}, "1.3");
-      await chrome.debugger.sendCommand({tabId}, "Network.enable");
+      await waitForTarget(tabId, 12000);
+      let lastErr;
+      for (let i = 0; i < 4; i++) {
+        try {
+          await chrome.debugger.attach({tabId}, "1.3");
+          await chrome.debugger.sendCommand({tabId}, "Network.enable");
+          lastErr = null;
+          break;
+        } catch (e) {
+          lastErr = e;
+          await sleep(400);
+        }
+      }
+      if (lastErr) throw lastErr;
     } catch (err) {
       active = null;
-      throw new Error("Debugger attach failed: " + err.message + ". Close chrome:// or devtools tabs and try a normal http(s) page.");
+      throw new Error("Debugger attach failed: " + err.message + ". Wait for the tab to finish opening, or retry on a normal http(s) page.");
     }
     if (args.reload !== false && !opened) {
       try { await chrome.tabs.reload(tabId); } catch (_) {}
