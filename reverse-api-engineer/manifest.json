@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "id": "reverse-api-engineer",
+  "name": "Reverse API Engineer",
+  "version": "1.0.0",
+  "description": "Reverse engineer any website into a typed API client - native CDP network capture, HAR export and guided workflow inside AntiGem. No Python, uv or CLI install needed.",
+  "icon": "icon.svg",
+  "permissions": ["debugger", "scripting", "tabs", "storage", "antigemFiles"],
+  "host_permissions": ["<all_urls>"],
+  "background": {"service_worker": "worker.js"},
+  "mcp_tools": [
+    {"name":"rae_start","description":"Open or attach to a tab and start capturing all network requests (headers, POST bodies, responses) via CDP.","inputSchema":{"type":"object","properties":{"url":{"type":"string","description":"URL to open in a new tab"},"tab_id":{"type":"integer","description":"Existing tab id to attach to"},"goal":{"type":"string","description":"What data/API the user wants from the site"},"reload":{"type":"boolean","description":"Reload the tab after enabling capture (default true)"}},"additionalProperties":false}},
+    {"name":"rae_status","description":"Show the active capture and saved capture runs.","inputSchema":{"type":"object","properties":{},"additionalProperties":false}},
+    {"name":"rae_requests","description":"List captured requests with optional URL/method filter and response bodies.","inputSchema":{"type":"object","properties":{"run_id":{"type":"string"},"filter":{"type":"string","description":"Case-insensitive URL substring"},"method":{"type":"string","description":"HTTP method, e.g. POST"},"limit":{"type":"integer","description":"Max requests to return (default 60)"},"include_bodies":{"type":"boolean","description":"Include request/response bodies (default false)"}},"additionalProperties":false}},
+    {"name":"rae_request","description":"Get one captured request in full detail including headers and bodies.","inputSchema":{"type":"object","properties":{"run_id":{"type":"string"},"request_id":{"type":"string","description":"CDP requestId from rae_requests"}},"required":["request_id"],"additionalProperties":false}},
+    {"name":"rae_stop","description":"Stop capture, detach debugger and save the run.","inputSchema":{"type":"object","properties":{"run_id":{"type":"string"}},"additionalProperties":false}},
+    {"name":"rae_export","description":"Export a capture as HAR 1.2 (optionally saved to a local .har file).","inputSchema":{"type":"object","properties":{"run_id":{"type":"string"},"path":{"type":"string","description":"Optional local path, e.g. ~/rae-captures/run.har"},"return_data":{"type":"boolean","description":"Include HAR JSON in the response (default true)"}},"additionalProperties":false}},
+    {"name":"rae_clear","description":"Delete a saved capture, or all captures when run_id is omitted.","inputSchema":{"type":"object","properties":{"run_id":{"type":"string"}},"additionalProperties":false}}
+  ]
+}
