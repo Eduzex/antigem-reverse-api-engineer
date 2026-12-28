@@ -234,10 +234,8 @@ async function handle(message) {
       const id = active.capture.id;
       const tabId = active.tabId;
       const count = active.capture.byId.size;
-      active = null;
       try { await chrome.debugger.detach({tabId}); } catch (_) {}
       finishCapture("stopped");
-      await saveCapture(runs.get(id));
       return {run_id: id, status: "stopped", requests: count};
     }
     const cap = await getCapture(args.run_id);
